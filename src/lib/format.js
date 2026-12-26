@@ -44,8 +44,8 @@ export function rainSummary(steps) {
     : 'Rain is unlikely in the next 12 hours.'
 }
 
-export function gustSummary(steps) {
-  const peak = Math.max(...steps.slice(0, 4).map((step) => step.gust))
+export function gustSummary(now, steps) {
+  const peak = Math.max(now.windGust ?? 0, ...steps.slice(0, 4).map((step) => step.gust))
   return `Gusts reach ${Math.round(peak)} km/h.`
 }
 

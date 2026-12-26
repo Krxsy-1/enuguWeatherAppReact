@@ -85,7 +85,7 @@ function WeatherApp() {
               High {degrees(high)}, low {degrees(low)} over 24 hours
             </p>
             <p className="mt-3 text-lg leading-snug">
-              {rainSummary(steps)} {gustSummary(steps)}
+              {rainSummary(steps)} {gustSummary(now, steps)}
             </p>
           </div>
         </div>

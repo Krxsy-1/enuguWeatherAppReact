@@ -33,22 +33,19 @@ export function daylight(sunrise, sunset) {
   return `${Math.floor(total / 60)}h\u00a0${total % 60}m`
 }
 
-export function rainSummary(hours) {
-  const next = hours.slice(0, 12)
-  const likely = next.find((hour) => hour.rainChance >= 50)
-  if (likely) {
-    return likely === next[0]
-      ? 'Rain is likely this hour.'
-      : `Rain is likely from around ${hourLabel(likely.time)}.`
-  }
+// Forecast steps are 3 hours apart, so four of them cover the next 12 hours.
+export function rainSummary(steps) {
+  const next = steps.slice(0, 4)
+  const likely = next.find((step) => step.rainChance >= 50)
+  if (likely) return `Rain is likely around ${hourLabel(likely.time)}.`
   const peak = next.reduce((a, b) => (b.rainChance > a.rainChance ? b : a))
   return peak.rainChance >= 20
     ? `A ${peak.rainChance}% chance of rain around ${hourLabel(peak.time)}.`
     : 'Rain is unlikely in the next 12 hours.'
 }
 
-export function gustSummary(hours) {
-  const peak = Math.max(...hours.slice(0, 12).map((hour) => hour.gust))
+export function gustSummary(steps) {
+  const peak = Math.max(...steps.slice(0, 4).map((step) => step.gust))
   return `Gusts reach ${Math.round(peak)} km/h.`
 }
 
@@ -58,8 +55,7 @@ export function feelsLikeNote(feelsLike, temp) {
   return `${Math.abs(gap)}° ${gap > 0 ? 'warmer' : 'cooler'} than the actual temperature.`
 }
 
-export function pastWeekNote(high, average) {
-  const gap = Math.round(high - average)
-  if (gap === 0) return 'In line with the past week.'
-  return `${Math.abs(gap)}° ${gap > 0 ? 'warmer' : 'cooler'} than the past week, which averaged ${degrees(average)}.`
+export function visibilityNote(metres) {
+  if (metres >= 10000) return 'You can see at least this far.'
+  return metres >= 5000 ? 'Slightly reduced right now.' : 'Poor right now, so take care on the road.'
 }

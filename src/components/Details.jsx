@@ -1,5 +1,5 @@
 import { WiDirectionUp } from 'react-icons/wi'
-import { clock, compass, daylight, degrees, feelsLikeNote, pastWeekNote } from '../lib/format'
+import { clock, compass, daylight, degrees, feelsLikeNote, visibilityNote } from '../lib/format'
 import Panel from './Panel'
 
 function Detail({ title, value, children }) {
@@ -11,7 +11,7 @@ function Detail({ title, value, children }) {
   )
 }
 
-function Details({ now, today, pastWeekHigh }) {
+export function Comfort({ now }) {
   return (
     <div className="grid gap-4 min-[360px]:grid-cols-2">
       <Detail title="Feels like" value={degrees(now.feelsLike)}>
@@ -29,7 +29,8 @@ function Details({ now, today, pastWeekHigh }) {
               {Math.round(now.windSpeed)} <span className="text-lg">km/h</span>
             </p>
             <p className="mt-3 text-base leading-snug text-muted">
-              From the {compass(now.windDirection)}, with gusts of {Math.round(now.windGust)} km/h.
+              From the {compass(now.windDirection)}
+              {now.windGust === null ? '.' : `, with gusts of ${Math.round(now.windGust)} km/h.`}
             </p>
           </div>
           <span className="grid size-18 shrink-0 place-items-center rounded-full bg-bg">
@@ -42,18 +43,22 @@ function Details({ now, today, pastWeekHigh }) {
           </span>
         </div>
       </Panel>
+    </div>
+  )
+}
 
-      <Detail title="Sunset" value={clock(today.sunset)}>
-        Sunrise is at {clock(today.sunrise)}, giving {daylight(today.sunrise, today.sunset)} of daylight.
+export function SunAndVisibility({ now }) {
+  return (
+    <div className="grid gap-4 min-[360px]:grid-cols-2">
+      <Detail title="Sunset" value={clock(now.sunset)}>
+        Sunrise is at {clock(now.sunrise)}, giving {daylight(now.sunrise, now.sunset)} of daylight.
       </Detail>
 
-      {pastWeekHigh !== null && (
-        <Detail title="Today’s high" value={degrees(today.high)}>
-          {pastWeekNote(today.high, pastWeekHigh)}
+      {now.visibility !== null && (
+        <Detail title="Visibility" value={`${Number((now.visibility / 1000).toFixed(1))} km`}>
+          {visibilityNote(now.visibility)}
         </Detail>
       )}
     </div>
   )
 }
-
-export default Details

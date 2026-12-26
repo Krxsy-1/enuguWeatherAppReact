@@ -1,103 +1,93 @@
-// Open-Meteo is free for non-commercial use and needs no API key,
-// so there is no secret to leak in the browser bundle.
-const API_URL = 'https://api.open-meteo.com/v1/forecast'
-const PAST_DAYS = 7
-
-const params = new URLSearchParams({
-  latitude: '6.4527',
-  longitude: '7.5103',
-  timezone: 'Africa/Lagos',
-  past_days: String(PAST_DAYS),
-  forecast_days: '10',
-  current: [
-    'temperature_2m',
-    'apparent_temperature',
-    'relative_humidity_2m',
-    'dew_point_2m',
-    'is_day',
-    'weather_code',
-    'wind_speed_10m',
-    'wind_direction_10m',
-    'wind_gusts_10m',
-  ].join(','),
-  hourly: [
-    'temperature_2m',
-    'precipitation_probability',
-    'weather_code',
-    'is_day',
-    'wind_gusts_10m',
-  ].join(','),
-  daily: [
-    'weather_code',
-    'temperature_2m_max',
-    'temperature_2m_min',
-    'precipitation_probability_max',
-    'sunrise',
-    'sunset',
-  ].join(','),
-})
-
 export async function fetchWeather(signal) {
-  const response = await fetch(`${API_URL}?${params}`, { signal })
+  const response = await fetch('/api/weather', { signal })
   if (!response.ok) {
-    throw new Error(`Forecast request failed with status ${response.status}`)
+    throw new Error(`Weather request failed with status ${response.status}`)
   }
   return shapeWeather(await response.json())
 }
 
-export function shapeWeather({ current, hourly, daily }) {
-  const days = daily.time.map((date, i) => ({
-    date,
-    code: daily.weather_code[i],
-    high: daily.temperature_2m_max[i],
-    low: daily.temperature_2m_min[i],
-    rainChance: daily.precipitation_probability_max[i] ?? 0,
-    sunrise: daily.sunrise[i],
-    sunset: daily.sunset[i],
-  }))
+const KMH = 3.6 // OpenWeather sends metres per second
 
-  // Times come back as Enugu local strings ("2026-12-26T14:00"), which sort
-  // correctly as text. Parsing them with Date would use the visitor's timezone.
-  const thisHour = `${current.time.slice(0, 13)}:00`
-  const start = Math.max(hourly.time.indexOf(thisHour), 0)
-  const hours = hourly.time.slice(start, start + 24).map((time, i) => ({
-    time,
-    temp: hourly.temperature_2m[start + i],
-    rainChance: hourly.precipitation_probability[start + i] ?? 0,
-    code: hourly.weather_code[start + i],
-    isDay: hourly.is_day[start + i] === 1,
-    gust: hourly.wind_gusts_10m[start + i],
-  }))
+// Magnus formula: OpenWeather's free plan gives humidity but not dew point.
+function dewPoint(temp, humidity) {
+  const gamma = Math.log(humidity / 100) + (17.62 * temp) / (243.12 + temp)
+  return (243.12 * gamma) / (17.62 - gamma)
+}
 
-  // Keep the "Now" column in step with the live reading in the header.
-  if (hours.length) {
-    hours[0].temp = current.temperature_2m
-    hours[0].code = current.weather_code
-    hours[0].isDay = current.is_day === 1
+export function shapeWeather({ current, forecast }) {
+  // Turn unix seconds into Enugu local time ("2026-12-26T14:00"),
+  // so visitors in other timezones still see Enugu's clock.
+  const local = (seconds) =>
+    new Date((seconds + current.timezone) * 1000).toISOString().slice(0, 16)
+
+  const reading = (item) => ({
+    time: local(item.dt),
+    temp: item.main.temp,
+    condition: item.weather[0],
+  })
+
+  const now = {
+    ...reading(current),
+    feelsLike: current.main.feels_like,
+    humidity: current.main.humidity,
+    dewPoint: dewPoint(current.main.temp, current.main.humidity),
+    visibility: current.visibility ?? null,
+    windSpeed: current.wind.speed * KMH,
+    windDirection: current.wind.deg,
+    windGust: current.wind.gust === undefined ? null : current.wind.gust * KMH,
+    sunrise: local(current.sys.sunrise),
+    sunset: local(current.sys.sunset),
   }
 
-  const pastHighs = days
-    .slice(0, PAST_DAYS)
-    .map((day) => day.high)
-    .filter((high) => high !== null)
+  const steps = forecast.list
+    .filter((item) => item.dt > current.dt)
+    .map((item) => ({
+      ...reading(item),
+      rainChance: Math.round((item.pop ?? 0) * 100),
+      gust: (item.wind.gust ?? item.wind.speed) * KMH,
+    }))
+
+  const nextDay = steps.slice(0, 8)
+  const nextTemps = [now, ...nextDay].map((step) => step.temp)
 
   return {
-    now: {
-      time: current.time,
-      temp: current.temperature_2m,
-      feelsLike: current.apparent_temperature,
-      humidity: current.relative_humidity_2m,
-      dewPoint: current.dew_point_2m,
-      isDay: current.is_day === 1,
-      code: current.weather_code,
-      windSpeed: current.wind_speed_10m,
-      windDirection: current.wind_direction_10m,
-      windGust: current.wind_gusts_10m,
-    },
-    hours,
-    days: days.slice(PAST_DAYS),
-    pastWeekHigh: pastHighs.length
-      ? pastHighs.reduce((sum, high) => sum + high, 0) / pastHighs.length
-      : null,
+    now,
+    steps: nextDay,
+    high: Math.max(...nextTemps),
+    low: Math.min(...nextTemps),
+    days: groupByDay(now, steps),
   }
 }
+
+function groupByDay(now, steps) {
+  const today = now.time.slice(0, 10)
+  const groups = new Map([[today, []]])
+  for (const step of steps) {
+    const date = step.time.slice(0, 10)
+    groups.set(date, [...(groups.get(date) ?? []), step])
+  }
+
+  return [...groups]
+    // The last day is often cut short, which would give it a false high and low.
+    .filter(([date, day]) => date === today || day.length === 8)
+    .slice(0, 5)
+    .map(([date, day]) => {
+      const readings = date === today ? [now, ...day] : day
+      const temps = readings.map((item) => item.temp)
+      const wettest = day.reduce(
+        (a, b) => (b.rainChance > a.rainChance ? b : a),
+        { rainChance: 0 },
+      )
+      const midday = readings.reduce((a, b) => (fromMidday(b) < fromMidday(a) ? b : a))
+      return {
+        date,
+        name: date === today ? (Number(now.time.slice(11, 13)) >= 18 ? 'Tonight' : 'Today') : null,
+        high: Math.max(...temps),
+        low: Math.min(...temps),
+        rainChance: wettest.rainChance,
+        condition: (wettest.rainChance >= 50 ? wettest : midday).condition,
+      }
+    })
+}
+
+const fromMidday = (item) => Math.abs(Number(item.time.slice(11, 13)) - 13)

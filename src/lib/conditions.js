@@ -2,31 +2,39 @@ import {
   WiCloudy,
   WiDayCloudy,
   WiDaySunny,
+  WiDust,
   WiFog,
   WiNightAltCloudy,
   WiNightClear,
   WiRain,
-  WiShowers,
+  WiSmoke,
   WiSnow,
   WiSprinkle,
   WiThunderstorm,
 } from 'react-icons/wi'
 
-// WMO weather codes: https://open-meteo.com/en/docs
-export function describe(code, isDay = true) {
-  if (code === 0) return { label: 'Clear sky', Icon: isDay ? WiDaySunny : WiNightClear }
-  if (code === 1) return { label: 'Mostly clear', Icon: isDay ? WiDaySunny : WiNightClear }
-  if (code === 2) return { label: 'Partly cloudy', Icon: isDay ? WiDayCloudy : WiNightAltCloudy }
-  if (code === 3) return { label: 'Overcast', Icon: WiCloudy }
-  if (code <= 48) return { label: 'Fog', Icon: WiFog }
-  if (code <= 57) return { label: 'Drizzle', Icon: WiSprinkle }
-  if (code <= 61) return { label: 'Light rain', Icon: WiRain }
-  if (code <= 63) return { label: 'Rain', Icon: WiRain }
-  if (code <= 67) return { label: 'Heavy rain', Icon: WiRain }
-  if (code <= 77) return { label: 'Snow', Icon: WiSnow }
-  if (code <= 82) return { label: 'Rain showers', Icon: WiShowers }
-  if (code <= 86) return { label: 'Snow showers', Icon: WiSnow }
-  return { label: 'Thunderstorm', Icon: WiThunderstorm }
+// Condition ids: https://openweathermap.org/weather-conditions
+function pickIcon(id, isDay) {
+  if (id < 300) return WiThunderstorm
+  if (id < 400) return WiSprinkle
+  if (id < 600) return WiRain
+  if (id < 700) return WiSnow
+  if (id === 711) return WiSmoke
+  if ([721, 731, 751, 761].includes(id)) return WiDust
+  if (id < 800) return WiFog
+  if (id === 800) return isDay ? WiDaySunny : WiNightClear
+  if (id <= 802) return isDay ? WiDayCloudy : WiNightAltCloudy
+  return WiCloudy
 }
 
-export const isWet = (code) => code >= 51
+export const isDaytime = (condition) => condition.icon.endsWith('d')
+
+export const isWet = (condition) => condition.id < 700
+
+export function describe(condition, isDay = isDaytime(condition)) {
+  const { id, description } = condition
+  return {
+    label: description[0].toUpperCase() + description.slice(1),
+    Icon: pickIcon(id, isDay),
+  }
+}

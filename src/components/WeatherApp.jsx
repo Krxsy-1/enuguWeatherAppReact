@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { describe, isWet } from '../lib/conditions'
+import { describe, isDaytime, isWet } from '../lib/conditions'
 import { clock, degrees, gustSummary, rainSummary } from '../lib/format'
 import { fetchWeather } from '../lib/weatherApi'
 import Daily from './Daily'
-import Details from './Details'
+import { Comfort, SunAndVisibility } from './Details'
 import Hourly from './Hourly'
 import Sky from './Sky'
 
@@ -68,13 +68,12 @@ function WeatherApp() {
     )
   }
 
-  const { now, hours, days, pastWeekHigh } = weather
-  const today = days[0]
-  const { label } = describe(now.code, now.isDay)
+  const { now, steps, days, high, low } = weather
+  const { label } = describe(now.condition)
 
   return (
     <div className="appear">
-      <Sky rainy={isWet(now.code)} night={!now.isDay}>
+      <Sky rainy={isWet(now.condition)} night={!isDaytime(now.condition)}>
         <h1 className="text-3xl font-semibold leading-tight">Enugu</h1>
         <div className="mt-4 flex flex-col gap-x-12 gap-y-4 md:flex-row md:items-end md:justify-between">
           <p className="text-[7rem] font-light leading-[0.85] tracking-tight sm:text-[10rem]">
@@ -83,10 +82,10 @@ function WeatherApp() {
           <div className="max-w-md md:pb-2">
             <p className="text-2xl font-semibold leading-tight">{label}</p>
             <p className="mt-1 text-lg">
-              High {degrees(today.high)}, low {degrees(today.low)}
+              High {degrees(high)}, low {degrees(low)} over 24 hours
             </p>
             <p className="mt-3 text-lg leading-snug">
-              {rainSummary(hours)} {gustSummary(hours)}
+              {rainSummary(steps)} {gustSummary(steps)}
             </p>
           </div>
         </div>
@@ -94,10 +93,13 @@ function WeatherApp() {
 
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 sm:px-8 sm:py-8 lg:grid-cols-[1.15fr_1fr]">
         <div className="grid min-w-0 content-start gap-4">
-          <Hourly hours={hours} />
-          <Details now={now} today={today} pastWeekHigh={pastWeekHigh} />
+          <Hourly now={now} steps={steps} />
+          <Comfort now={now} />
         </div>
-        <Daily days={days} className="flex flex-col" />
+        <div className="flex min-w-0 flex-col gap-4">
+          <Daily days={days} className="flex flex-1 flex-col" />
+          <SunAndVisibility now={now} />
+        </div>
       </main>
 
       <footer className="mx-auto max-w-6xl px-4 pb-10 pt-2 text-base text-muted sm:px-8">
@@ -107,10 +109,10 @@ function WeatherApp() {
             : `Updated ${clock(now.time)}, Enugu time.`}{' '}
           Weather data by{' '}
           <a
-            href="https://open-meteo.com/"
+            href="https://openweathermap.org/"
             className="inline-block py-2.5 text-text underline underline-offset-4 transition-colors duration-200 hover:text-rain active:text-muted"
           >
-            Open-Meteo
+            OpenWeather
           </a>
           .
         </p>

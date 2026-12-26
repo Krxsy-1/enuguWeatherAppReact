@@ -8,19 +8,17 @@ function Daily({ days, className }) {
   const spread = hottest - coldest || 1
 
   return (
-    <Panel title="Next 10 days" className={className}>
+    <Panel title="Next 5 days" className={className}>
       <ol className="flex flex-1 flex-col justify-between gap-1">
-        {days.map((day, i) => {
-          const { label, Icon } = describe(day.code)
+        {days.map((day) => {
+          const { label, Icon } = describe(day.condition, true)
           return (
             <li
               key={day.date}
-              className="grid min-h-11 grid-cols-[3rem_2rem_2.5rem_1fr] items-center gap-2 sm:grid-cols-[6.5rem_2.25rem_3rem_1fr]"
+              className="grid min-h-11 grid-cols-[4rem_2rem_2.5rem_1fr] items-center gap-2 sm:grid-cols-[6.5rem_2.25rem_3rem_1fr]"
             >
               <span className="font-semibold">
-                {i === 0 ? (
-                  'Today'
-                ) : (
+                {day.name ?? (
                   <>
                     <span className="sm:hidden">{weekday(day.date, 'short')}</span>
                     <span className="hidden sm:inline">{weekday(day.date)}</span>

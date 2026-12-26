@@ -1,56 +1,76 @@
 @import "tailwindcss";
+@import "@fontsource-variable/overpass";
 
-/* body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: linear-gradient(135deg, #9e71ce, #2575fc);
-  color: #fff;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
+@theme {
+  --font-sans: "Overpass Variable", "Segoe UI", sans-serif;
+
+  --color-bg: #0c2033;
+  --color-surface: #16334d;
+  --color-track: #2f506d;
+  --color-text: #ffffff;
+  --color-muted: #b9cddd;
+  /* Blue is only used for rain, so it always means the same thing. */
+  --color-rain: #8fd0ff;
+
+  --radius-panel: 16px;
 }
-.weather-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #2051a0, #061c26);
-  border-radius: 25px;
-  padding: 30px;
-  width: 350px;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(10px);
-  text-align: center;
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-rain);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-rain);
+    color: var(--color-bg);
+  }
 }
-.weather-card {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 25px;
-  padding: 20px 30px;
-  margin: 10px 0;
-  box-shadow: 0 8px 26px 0 rgba(0, 0, 0, 0.9);
+
+@layer utilities {
+  .appear {
+    animation: appear 300ms ease-out;
+  }
+
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-track) transparent;
+  }
 }
-.weather-container h1 {
-  font-size: 1.7rem;
-  margin-bottom: 15px;
-  font-weight: 600;
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
-.weather-card h2 {
-  font-size: 1.5rem;
-  margin-bottom: 10px;
+
+@media (prefers-reduced-motion: reduce) {
+  .appear {
+    animation: none;
+  }
 }
-.weather-card p{
-  margin: 8px 0;
-  font-size: 1.1rem;
-  line-height: 1.5;
-  color: #fdfdfd;
-}
-.loading {
-  font-style: italic;
-  opacity: 0.8;
-}
-.error {
-  color: #ff6b6b;
-  font-weight: bold;
-} */ 
